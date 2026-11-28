@@ -38,22 +38,132 @@ Story-mode menu for GTA VI on a jailbroken PS5.
 | Left / Right | Change value                 |
 | Circle       | Back / close                 |
 
-## Using it
+## What you need
 
-Nothing here is a ready-to-run package. You need to:
+### On the PC (Windows 10 / 11)
 
-1. Build the menu from `src/` yourself.
-2. Load the built `.prx` into the running game with your own loader.
-3. Get every tool, SDK and jailbreak component yourself. None are included, linked or listed here.
+| What | Used for | Where to get it |
+|------|----------|-----------------|
+| **Prospero (PS5) SDK 4.000** | The compiler (`prospero-clang`), the headers (`kernel.h`, `pad.h`, `video_out.h`, ...) and the stub libraries the menu links against | Sony's official PS5 SDK, available to licensed PlayStation developers through PlayStation Partners. It is not included in or linked from this repository. Other SDK versions have not been tried. |
+| **Git for Windows** | `git`, plus **Git Bash**, which runs `build.sh` | https://git-scm.com/download/win (default install options are fine) |
+| **Fake-sign tool (`make_fself.exe`)** | Turns the built `.prx` into the signed `.sprx` the console loads | A PS4/PS5 homebrew "make fself" tool. Put it at `tools/make_fself.exe`. It must take `make_fself.exe input.prx output.sprx`. Not included. |
+| **FTP client** | Copying the menu to the console | FileZilla (https://filezilla-project.org) or WinSCP (https://winscp.net) |
+| Editor (optional) | Editing the source | VS Code (https://code.visualstudio.com) or Visual Studio |
 
-The menu writes a log to `/data/BasicMenu/menu.log`. Saved locations are kept in `/data/BasicMenu/locations.txt`.
+### On the console
 
-The prebuilt `.prx` in Releases is provided as-is and needs your own loader.
+| What | Notes |
+|------|-------|
+| **PS5 on firmware 7.40** | The only firmware this has been tested on. |
+| **Jailbreak + HEN with FTP** | e.g. etaHEN (https://github.com/etaHEN/etaHEN). Its FTP server is what you copy the menu over with. |
+| **GTA VI, PPSA38500, version 01.002.001** | Your own copy. Any other version is detected and the menu switches its options off. |
+| **A PRX plugin loader** | Something that loads a `.prx` into the running game. Not included. An example setup is under [Loading it](#5-loading-it-into-the-game). |
+
+## Setting it up
+
+### 1. Install the PC tools
+
+1. Install **Git for Windows** with the default options.
+2. Install the **Prospero SDK** so the compiler ends up here:
+
+   `C:\Program Files (x86)\SCE\Prospero SDKs\4.000\host_tools\bin\prospero-clang.exe`
+
+   If your SDK is somewhere else, set an environment variable that points to the SDK folder (the one with `host_tools` and `target` in it):
+
+   `setx PROSPERO_SDK "D:\path\to\Prospero SDKs\4.000"`
+
+   Then open a new terminal so the new value is picked up.
+3. Put your fake-sign tool at `tools\make_fself.exe` inside this repository. Make the `tools` folder if it isn't there.
+
+### 2. Get the source
+
+```
+git clone https://github.com/OnlyMoisties/basic-menu-src.git
+cd basic-menu-src
+```
+
+The repository is private. You need to be given access, and git must be logged in to that GitHub account. GitHub CLI (`gh auth login`, https://cli.github.com) is the easiest way to log in.
+
+### 3. Build
+
+Double-click **`build.bat`**, or run this in Git Bash from the repository folder:
+
+```
+./build.sh
+```
+
+Output:
+
+| File | What it is |
+|------|------------|
+| `out/BasicMenu.sprx` | **The one to load.** Signed with `tools/make_fself.exe`. |
+| `out/BasicMenu.prx` | Same menu, unsigned. |
+| `out/obj/` | Object files. Delete this folder to force a full rebuild. |
+
+If the build fails:
+
+| Message | Fix |
+|---------|-----|
+| `Prospero SDK not found at: ...` | The SDK isn't at the default path. Set `PROSPERO_SDK` (step 1) and open a new terminal. |
+| `kernel.h` / `pad.h` not found | `PROSPERO_SDK` points at the wrong folder. It must be the folder that contains `target\include`. |
+| `undefined symbol` when linking | A stub library is missing from the SDK's `target\lib`, or you added a new SDK call. Add its `-l..._stub_weak` library to the link line in `build.sh`. |
+| `tools/make_fself.exe not found` | The `.prx` built but wasn't signed. Add the tool (step 1) and build again. |
+| `bash` is not recognised (build.bat) | Git for Windows isn't installed, or isn't in `C:\Program Files\Git`. |
+
+### 4. Copy it to the console
+
+1. Run your jailbreak and HEN, and make sure its FTP server is on.
+2. Connect your FTP client to the PS5's IP address. etaHEN's FTP port is `1337`; check your HEN for its port.
+3. Copy `out/BasicMenu.sprx` to wherever your loader expects it (see below). It can keep the `.sprx` name or be renamed to `.prx`; the file is the same.
+
+Only replace the file while the game is **closed**. Overwriting a module the game has loaded can crash the console.
+
+The menu makes `/data/BasicMenu/` by itself the first time it runs.
+
+### 5. Loading it into the game
+
+Your loader needs to load the file into **PPSA38500**. One working example is the ARISE plugin loader for etaHEN:
+
+1. Copy the menu to `/data/PluginLoader/BasicMenu.prx`.
+2. Create `/data/PluginLoader/PluginLoader.ini` with:
+
+   ```
+   [PPSA38500]
+   BasicMenu.prx
+   game_thread_loader = true
+   lightweight_monitor = true
+   delay = 120
+   ```
+
+   Lines without `=` are the PRX files to load. They are looked up in `/data/PluginLoader/`.
+3. ARISE won't load anything unless `/data/bluesphere/bluesphere.txt` exists. Any non-empty text file works.
+4. Turn the ARISE plugin on in etaHEN.
+
+If you already use a loader for other games, add a `[PPSA38500]` section to it instead of replacing it.
+
+### 6. Use it
+
+1. Start GTA VI and load into **story mode**.
+2. When it's in, the console shows **"Basic Menu loaded - R3 + Right to open"**.
+3. Press **R3 + Right** to open the menu.
+
+Other messages:
+
+| Message | Meaning |
+|---------|---------|
+| `Basic Menu: unsupported game version` | The game isn't 01.002.001. The menu stays off. |
+| `Basic Menu: game not found` | The menu was loaded into something other than GTA VI. |
+| Options do nothing | The console can reach PSN. The options lock themselves while online, so disconnect from the internet or sign out. |
+
+If something goes wrong, the log is at `/data/BasicMenu/menu.log`. Saved locations are in `/data/BasicMenu/locations.txt`.
+
+The prebuilt `.prx` in Releases is provided as-is and still needs a loader.
 
 ## Source layout
 
 | File                      | What it does                                                        |
 |---------------------------|---------------------------------------------------------------------|
+| `build.sh`, `build.bat`   | Build scripts (see [Build](#3-build))                               |
 | `main.cpp`                | Module entry, startup, main loop                                    |
 | `GotHook.*`               | Import-slot hooking                                                 |
 | `Input.*`                 | Pad hook, button state, game-thread tick                            |
