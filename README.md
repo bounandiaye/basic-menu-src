@@ -4,6 +4,8 @@ Story-mode menu for GTA VI on a jailbroken PS5.
 
 **Released 26 November 2026. Early work in progress: expect bugs.**
 
+> **No longer being developed.** I won't be continuing this project. There will be no further updates, fixes or support. The source stays up as it is, so you can build on it under the terms below.
+
 ![Menu](images/menu.png)
 
 ## Status
