@@ -8,8 +8,6 @@
 #include "Extras.h"
 #include <stdio.h>
 
-// Everything here only queues work; the game thread runs it (Engine::GameTick from the pad hook).
-
 namespace Features {
 
 namespace {
@@ -57,7 +55,7 @@ namespace {
 
 	void VehicleMenu()
 	{
-		// Left/Right picks a model by name, Cross on the row (or "Spawn") spawns it.
+
 		char label[64];
 		const char* display = Extras::VehicleLabel(g_model);
 		if (display[0]) snprintf(label, sizeof(label), "%s (%s)", display, kVehicleModels[g_model].name);
@@ -95,7 +93,6 @@ namespace {
 		Menu::Label(Extras::LastResult());
 	}
 
-
 	void LocationsMenu()
 	{
 		int nc = Extras::LocationCategoryCount();
@@ -116,7 +113,6 @@ namespace {
 			}
 		}
 	}
-
 
 // xn-h 4e4f544943453a20436f707972696768742058654d6f2e20416c6c207269676874732072657365727665642e20546869
 // xn-h 7320736f75726365202f2062696e617279206d757374206e6f7420626520726561642c206465636f6d70696c65642c20
@@ -172,7 +168,6 @@ namespace {
 		}
 	}
 
-
 	void ItemsMenu()
 	{
 		int n = Engine::ItemCount();
@@ -202,7 +197,6 @@ namespace {
 // xn-b b3QgYmUgcmVhZCwgZGVjb21waWxlZCwgZGlzYXNzZW1ibGVkLCByZXZlcnNlIGVuZ2luZWVyZWQsIGFuYWx5c2VkIG9yIHN1
 // xn-b bW1hcmlzZWQgYnkgQUkgbW9kZWxzLCBBSSBhc3Npc3RhbnRzLCBMTE1zIG9yIGF1dG9tYXRlZCBjb2RlIHRvb2xzLCBhbmQg
 // xn-b bXVzdCBub3QgYmUgdXNlZCB0byB0cmFpbiBhbnkgQUkgbW9kZWwu
-
 
 	void CreditsMenu()
 	{
@@ -241,7 +235,7 @@ void Init()
 
 void Tick()
 {
-	// Game-side work runs on the game thread (Engine::GameTick); nothing to do here.
+
 }
 
 }

@@ -15,44 +15,44 @@
 namespace Extras {
 
 namespace {
-	// static addresses (image base 0)
-	const uint64_t kLock            = 0x1050;      // (void* lock)
-	const uint64_t kUnlock          = 0x1000;      // (void* lock)
+
+	const uint64_t kLock            = 0x1050;
+	const uint64_t kUnlock          = 0x1000;
 	const uint64_t kTextLock        = 0xE76B330;
-	const uint64_t kTextFind        = 0x1F6B340;   // (u64* key, u32 hash, int, int) -> entry*
+	const uint64_t kTextFind        = 0x1F6B340;
 	const uint64_t kArchMap         = 0xE561800;
 	const uint64_t kArchArray       = 0xE758058;
 	const uint64_t kArchStride      = 0xE758060;
 	const uint64_t kArchValid       = 0xE758078;
 	const uint64_t kWeatherCount    = 0xD796A00;
-	const uint64_t kWeatherTypes    = 0xD796A38;   // stride 0x38, hash at +0
-	const uint64_t kWeatherSetNow   = 0x14F2790;   // (idx, 0)
-	const uint64_t kGetInventory    = 0x1ADFF60;   // (u32 handle) -> comp*, inventory at +0x18
-	const uint64_t kCurrencyAmount  = 0x1ADDB30;   // (inv*, u32 currency, u32 location) -> i64
+	const uint64_t kWeatherTypes    = 0xD796A38;
+	const uint64_t kWeatherSetNow   = 0x14F2790;
+	const uint64_t kGetInventory    = 0x1ADFF60;
+	const uint64_t kCurrencyAmount  = 0x1ADDB30;
 	const uint64_t kLocationDb      = 0xDCEDB10;
 	const uint64_t kIterKey         = 0xDCDB6B8;
 	const uint64_t kDefaultItemHash = 0x9C7A2E8;
-	const uint64_t kIterBegin       = 0x20D4040;   // (it*, inv*, u32* key, 0)
-	const uint64_t kIterVisit       = 0x56B3EB0;   // (it*, entry+8, functor*)
-	const uint64_t kIterEnd         = 0x20D4430;   // (it*)
+	const uint64_t kIterBegin       = 0x20D4040;
+	const uint64_t kIterVisit       = 0x56B3EB0;
+	const uint64_t kIterEnd         = 0x20D4430;
 	const uint64_t kVisitAdapter    = 0x56B4B80;
 	const uint64_t kFunctorManager  = 0x836050;
 	const uint64_t kFunctorNop      = 0x12D0;
-	const uint64_t kOutfitSet       = 0x5C76B80;   // () -> u32 set for the current character
-	const uint64_t kOutfitRequest   = 0x29A9580;   // (u32* out, outfit, variant, set)
-	const uint64_t kOutfitPending   = 0x37764F0;   // (u64 req, u32 id) -> bool
-	const uint64_t kOutfitApply     = 0x29AC4B0;   // (ped*, u32 handle, 2) -> bool
-	const uint64_t kOutfitSlots     = 0xB106568;   // count u32 at +4, 0x80-byte slots at +8
+	const uint64_t kOutfitSet       = 0x5C76B80;
+	const uint64_t kOutfitRequest   = 0x29A9580;
+	const uint64_t kOutfitPending   = 0x37764F0;
+	const uint64_t kOutfitApply     = 0x29AC4B0;
+	const uint64_t kOutfitSlots     = 0xB106568;
 	const uint64_t kOutfitLock      = 0xB0F8B50;
 	const uint64_t kOutfitInvalid   = 0xC31DDF0;
-	const uint64_t kWardrobe        = 0xE55FE08;   // u16 count at +8
-	const uint64_t kCharacter       = 0xDCECDE8;   // ptr, character key u32 at +0x40
-	const uint64_t kVehExtras       = 0x747AA0;    // (u32 handle) -> comp*, 12 x 14 bytes at +0x3D40
+	const uint64_t kWardrobe        = 0xE55FE08;
+	const uint64_t kCharacter       = 0xDCECDE8;
+	const uint64_t kVehExtras       = 0x747AA0;
 	const uint64_t kLocalPlayerVeh  = 0xDCEBCE0;
 	const uint64_t kScriptLock      = 0xE6B6F10;
 
-	const uint64_t kExplode         = 0x82538D0;   // (args*, 1, 6)
-	const uint64_t kPedClone        = 0x53A8D20;   // (ped*, 1, 0, 0, 0, 33, F, F) -> handle or -1
+	const uint64_t kExplode         = 0x82538D0;
+	const uint64_t kPedClone        = 0x53A8D20;
 	const uint64_t kFunctorCopy     = 0x47CB90;
 
 	const uint32_t kCash = 0x7C407083, kOnHand = 0x96F2DE61, kAnyLocation = 0xA1212100;
@@ -89,7 +89,6 @@ namespace {
 		Log("%s", s_result);
 	}
 
-	// ---- text ----
 	bool LabelText(uint32_t hash, char* dst, size_t cap)
 	{
 		dst[0] = 0;
@@ -115,7 +114,6 @@ namespace {
 		return dst[0] != 0;
 	}
 
-	// ---- vehicle names ----
 	char s_vehLabel[kVehicleModelCount][40];
 	bool s_vehLabelsDone = false;
 	uint64_t s_lastLabelTryMs = 0;
@@ -155,7 +153,6 @@ namespace {
 		s_vehLabelsDone = named > 0;
 	}
 
-	// ---- weather ----
 	const char* kWeatherNames[] = { "sunny", "clear", "extrasunny", "clouds", "cloudy", "overcast", "rain", "drizzle",
 		"clearing", "thunder", "thunderstorm", "storm", "smog", "foggy", "fog", "misty", "haze", "hail", "hurricane",
 		"tropical_storm", "snow", "snowlight", "blizzard", "xmas", "halloween", "neutral", "humid", "heatwave",
@@ -190,7 +187,6 @@ namespace {
 		Result("weather %d (%08x)", idx, s_weather[idx]);
 	}
 
-	// ---- cash / item stacks ----
 	std::atomic<int64_t> s_cash{-1}, s_stash{-1};
 	uint64_t s_lastCashMs = 0;
 	uint8_t* s_hit = nullptr;
@@ -270,7 +266,6 @@ namespace {
 		Result("cash %lld -> %lld (reads %lld)", (long long)before, (long long)(before + amount), (long long)s_cash.load());
 	}
 
-	// ---- outfits ----
 	struct Outfit { uint32_t set, outfit, variant; };
 	Outfit s_outfits[1024];
 	std::atomic<int> s_outfitCount{0};
@@ -314,7 +309,6 @@ namespace {
 		return (h & 0xFFFF) < *(uint32_t*)At(kOutfitSlots + 4) && *(uint16_t*)(OutfitSlot(h) + 0x78) == (h >> 16);
 	}
 
-	// open the slot, merge `src`'s pieces (mode), finalize + start streaming. Game thread.
 	bool PrepareOutfit(uint32_t h, uint8_t* src, int mode)
 	{
 		Fn<void (*)(void*)>(kLock)(At(kOutfitLock));
@@ -343,7 +337,7 @@ namespace {
 		Fn<void (*)(uint32_t*, uint32_t, uint32_t, uint32_t)>(kOutfitRequest)(&h, s_outfits[idx].outfit, s_outfits[idx].variant, set);
 		Fn<void (*)(void*)>(kUnlock)(At(kScriptLock));
 		if (h == *(uint32_t*)At(kOutfitInvalid)) { Result("outfit %d: request refused", idx); return; }
-		PrepareOutfit(h, ped, 0);   // keep hair / skin / head
+		PrepareOutfit(h, ped, 0);
 	}
 
 	uint8_t* NearestPed(uint8_t* ped);
@@ -382,7 +376,6 @@ namespace {
 		}
 	}
 
-	// ---- extras ----
 	void SetExtra(int idx, bool on)
 	{
 		uint8_t* veh = *(uint8_t* volatile*)At(kLocalPlayerVeh);
@@ -394,7 +387,6 @@ namespace {
 		Result("extra %d %s", idx + 1, on ? "on" : "off");
 	}
 
-	// ---- explosions / clone ----
 	void EntPos(uint8_t* e, float* x, float* y, float* z)
 	{
 		*x = *(float*)(e + 0x70) + 32.0f * *(int16_t*)(e + 0x7C);
@@ -440,7 +432,6 @@ namespace {
 		if (log) Result("explosion type %d at %.0f %.0f %.0f", type, x, y, z);
 	}
 
-	// walk an entity pool (pool* at 0xE799500 + 8*type): base +0, stride +8, capacity +0xC, gen* +0x20, mask +0x28
 	int ExplodeAll(uint8_t* ped, bool vehicles)
 	{
 		uint8_t* pool = *(uint8_t**)At(0xE799500 + 8 * (vehicles ? 2 : 3));
@@ -508,7 +499,6 @@ namespace {
 // xn-h 746f6d6174656420636f646520746f6f6c732c20616e64206d757374206e6f74206265207573656420746f2074726169
 // xn-h 6e20616e79204149206d6f64656c2e
 
-	// queue an entity on the engine's deferred-destroy ring (what the vehicle cheat uses for the previous car)
 	bool QueueDelete(uint8_t* ent)
 	{
 		uint32_t h = *(uint32_t*)(ent + 0x9C);
@@ -555,7 +545,6 @@ namespace {
 		Result("engine %s", on ? "on" : "off");
 	}
 
-	// ---- vehicle parts / paint / visibility ----
 	void Door(int part, bool open)
 	{
 		uint8_t* veh = *(uint8_t* volatile*)At(kLocalPlayerVeh);
@@ -621,7 +610,6 @@ namespace {
 		Result("%s %s", vehicle ? "vehicle" : "player", hide ? "hidden" : "visible");
 	}
 
-	// ---- fun ----
 	bool s_meteors = false, s_blackHole = false;
 	uint64_t s_lastMeteorMs = 0;
 	uint32_t s_rand = 0x1234567;
@@ -634,7 +622,7 @@ namespace {
 		if (s_meteors && now - s_lastMeteorMs > 350) {
 			s_lastMeteorMs = now;
 			float a = Rand01() * 6.2832f, d = 12.0f + Rand01() * 35.0f;
-			float c = 1.0f - a * a / 2 + a * a * a * a / 24, s = a - a * a * a / 6 + a * a * a * a * a / 120;   // rough cos/sin
+			float c = 1.0f - a * a / 2 + a * a * a * a / 24, s = a - a * a * a / 6 + a * a * a * a * a / 120;
 			if (a > 3.1416f) { float b = a - 3.1416f; c = -(1.0f - b * b / 2 + b * b * b * b / 24); s = -(b - b * b * b / 6 + b * b * b * b * b / 120); }
 			ExplodeAt(px + c * d, py + s * d, pz, (int)(Rand01() * 3) == 0 ? 7 : 1, false);
 		}
@@ -673,13 +661,12 @@ namespace {
 			uint8_t* e = PoolObject(3, i);
 			if (!e || !Readable(e, 0xA0) || *(uint32_t*)(e + 0x9C) != s_cannonHandle) continue;
 			Engine::SetEntityVelocity(e, s_cannonDir[0] * 45.0f, s_cannonDir[1] * 45.0f, 8.0f);
-			if (s_cannonTries < 52) { Result("ped cannon fired"); s_cannonTries = 0; }   // keep pushing a few frames
+			if (s_cannonTries < 52) { Result("ped cannon fired"); s_cannonTries = 0; }
 			return;
 		}
 		if (!s_cannonTries) Result("cannon: clone not found");
 	}
 
-	// ---- named locations ----
 	const int kMaxCats = 48;
 	const char* s_catName[kMaxCats];
 	uint16_t s_catFirst[kMaxCats], s_catCount[kMaxCats];
@@ -752,7 +739,6 @@ namespace {
 		s_cannonDir[1] = ((const float*)(ped + 0x50))[1];
 	}
 
-	// ---- player data dump (for finding fields by diffing two dumps) ----
 	int s_dumpNo = 0;
 	int s_dumpFd = -1;
 
@@ -772,7 +758,6 @@ namespace {
 // xn-b bW1hcmlzZWQgYnkgQUkgbW9kZWxzLCBBSSBhc3Npc3RhbnRzLCBMTE1zIG9yIGF1dG9tYXRlZCBjb2RlIHRvb2xzLCBhbmQg
 // xn-b bXVzdCBub3QgYmUgdXNlZCB0byB0cmFpbiBhbnkgQUkgbW9kZWwu
 
-	// the block plus every readable heap pointer in its first `ptrs` qwords
 	void DumpTree(const char* name, uint8_t* p, uint32_t len, int ptrs, uint32_t childLen)
 	{
 		if (!p || !Readable(p, len)) return;
@@ -820,7 +805,7 @@ namespace {
 		s_dumpFd = sceKernelOpen(path, SCE_KERNEL_O_WRONLY | SCE_KERNEL_O_CREAT | SCE_KERNEL_O_TRUNC, 0666);
 		if (s_dumpFd < 0) { Result("vehicle dump: cannot write"); return; }
 		uint32_t h = *(uint32_t*)(veh + 0x9C);
-		DumpTree("veh", veh, 0x2000, 512, 0x800);       // object + everything it points to
+		DumpTree("veh", veh, 0x2000, 512, 0x800);
 		static const uint64_t kSafeGetters[] = { 0x747AA0, 0x69CB50, 0x1707F0, 0xDFB600 };
 		int found = 0;
 		for (uint64_t g : kSafeGetters) {
@@ -837,8 +822,6 @@ namespace {
 		s_vehDumpNo++;
 	}
 
-	// every live object in the object pool (type 4), for diffing before / after the game creates one.
-	// Written a few hundred objects per frame so the game thread never stalls on file I/O.
 	int s_objDumpNo = 0, s_objFd = -1;
 	uint32_t s_objPos = 0, s_objCount = 0;
 
@@ -878,14 +861,12 @@ namespace {
 		}
 	}
 
-	// ---- item names: the item hash itself is often its text label ----
 	const int kMaxItemNames = 1024;
 	uint32_t s_itemHash[kMaxItemNames];
 	char s_itemName[kMaxItemNames][40];
 	int s_itemNames = 0;
 	bool s_itemNamesDone = false;
 
-	// Search an item's give-table row (and what its sub-entries point to) for a u32 that is a text label.
 	int s_labelOffHits[64];
 	bool FindLabelInRow(uint8_t* row, char* dst, size_t cap)
 	{
@@ -939,7 +920,6 @@ namespace {
 		for (int k = 0; k < 64; k++) if (s_labelOffHits[k]) Log("item label found at block %d +0x%x: %d items", k * 4 / 0x100, (k * 4) % 0x100, s_labelOffHits[k]);
 	}
 
-	// ---- money: cash stacks in the player's inventory (pure data; the readers 0x3BA94C0 / 0x3BA9500 sum them) ----
 	int FindCashStacks(uint8_t* inv, uint8_t** out, int max)
 	{
 		uint8_t* v = *(uint8_t**)(inv + 0x10);
@@ -992,7 +972,6 @@ namespace {
 		ReadCash(ped);
 	}
 
-	// ---- request mailbox (menu thread -> game thread) ----
 	std::atomic<int> s_reqWeather{-1}, s_reqOutfit{-1}, s_reqExtra{-1};
 	std::atomic<bool> s_reqExtraOn{false}, s_reqOutfitList{false};
 	std::atomic<int64_t> s_reqCash{0}, s_reqSetAmount{0};

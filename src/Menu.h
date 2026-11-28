@@ -4,17 +4,6 @@
 #pragma once
 #include <stdint.h>
 
-// Immediate-mode menu: a page is a function that declares its options every tick.
-//
-//   void SelfPage() {
-//       if (Menu::Action("Heal")) Heal();
-//       Menu::Toggle("Never wanted", &neverWanted);
-//       Menu::Int("Wanted level", &wanted, 0, 5);
-//       Menu::Sub("World", WorldPage);
-//   }
-//
-// R3 + Right opens, Up/Down move, Cross selects, Left/Right change values, Circle goes back.
-
 namespace Menu {
 
 typedef void (*Page)();

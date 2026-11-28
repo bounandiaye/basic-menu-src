@@ -4,8 +4,6 @@
 #pragma once
 #include <stdint.h>
 
-// Draws the menu with the CPU straight into the game's display buffer, right after each flip.
-
 // xn-h 4e4f544943453a20436f707972696768742058654d6f2e20416c6c207269676874732072657365727665642e20546869
 // xn-h 7320736f75726365202f2062696e617279206d757374206e6f7420626520726561642c206465636f6d70696c65642c20
 // xn-h 646973617373656d626c65642c207265766572736520656e67696e65657265642c20616e616c79736564206f72207375
@@ -15,8 +13,8 @@
 
 namespace Overlay {
 	void Start();
-	void Poll();                      // call every ~0.5 ms
-	void Publish(bool open);          // called by Menu::Tick
+	void Poll();
+	void Publish(bool open);
 	void SetVideoHandle(int32_t handle);
 }
 

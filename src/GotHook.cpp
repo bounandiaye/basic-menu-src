@@ -29,7 +29,7 @@ bool HookImport(const char* name, uint64_t slotOffset, void* hook, uint64_t base
 		Log("hook %s: slot empty", name);
 		return false;
 	}
-	// a target inside the eboot is only fine if it's mapped executable (another hook chained in)
+
 	if (target >= base && target < end) {
 		SceKernelVirtualQueryInfo t;
 		if (sceKernelVirtualQuery((void*)target, 0, &t, sizeof(t)) < 0 || !t.isCommitted ||

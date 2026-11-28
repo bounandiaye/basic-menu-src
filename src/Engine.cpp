@@ -19,64 +19,63 @@
 namespace Engine {
 
 namespace {
-	// ---- static addresses (image base 0); runtime = base + static ----
-	const uint64_t kCheatTable        = 0x9ECE1D0;   // 16 x function pointer (relocated)
+
+	const uint64_t kCheatTable        = 0x9ECE1D0;
 	const uint64_t kCheat2_HealRepair = 0x53775C0;
-	// The cheat table holds one-instruction thunks for 3 and 4 (0x5377AC0: jmp 0x5377AD0,
-	// 0x5377D50: jmp 0x5377D60). Gate on and call through the thunks - same functions.
+
 	const uint64_t kCheat3_WantedUp   = 0x5377AC0;
 	const uint64_t kCheat4_WantedDown = 0x5377D50;
 	const uint64_t kCheat6_Weather    = 0x53780C0;
-	const uint64_t kSpawnVehicle      = 0x5378380;   // SpawnVehicleByHash64(u64 modelHash)
-	const uint64_t kClockSetTime      = 0x537AFD0;   // Clock_SetTime(int h, int m, int s)
-	const uint64_t kGetPlayerComp     = 0x1637050;   // component 0x4A getter (handle -> comp*)
-	const uint64_t kLocalPlayerPed    = 0xDCDBCB0;   // entity object*, handle at +0x9C
-	const uint64_t kGameClock         = 0xDCEC6D0;   // hour +0x10, minute +0x14, second +0x18
+	const uint64_t kSpawnVehicle      = 0x5378380;
+	const uint64_t kClockSetTime      = 0x537AFD0;
+	const uint64_t kGetPlayerComp     = 0x1637050;
+	const uint64_t kLocalPlayerPed    = 0xDCDBCB0;
+	const uint64_t kGameClock         = 0xDCEC6D0;
 	const uint32_t kWantedOffset      = 0x5EFC;
-	const uint64_t kExpectedImageSize = 0xebc8000 - 0x400000;   // eboot range seen at runtime
+	const uint64_t kExpectedImageSize = 0xebc8000 - 0x400000;
 
-	const uint64_t kSetPlayerWanted   = 0x53ACD60;   // (ped*, int level, int, int, char): raises the max itself
-	const uint64_t kHealthRestore     = 0x4F0C3B0;   // (u32 handle): health/damage resource back to max
-	const uint64_t kVehicleFix        = 0x80FEF80;   // (vehicle*)
-	const uint64_t kLocalPlayerVeh    = 0xDCEBCE0;   // vehicle object* (in / last used)
-	const uint64_t kStreamRequest     = 0x1908520;   // (u16* req, u32* modelValue, ctx, 0, 9, 1, 0, aux16)
-	const uint64_t kStreamReadyA      = 0x693730;    // (u16* req) -> bool
-	const uint64_t kStreamReadyB      = 0x685DF0;    // (u16* req) -> bool
-	const uint64_t kStreamRelease     = 0x6B9DA0;    // (u16* req)
+	const uint64_t kSetPlayerWanted   = 0x53ACD60;
+	const uint64_t kHealthRestore     = 0x4F0C3B0;
+	const uint64_t kVehicleFix        = 0x80FEF80;
+	const uint64_t kLocalPlayerVeh    = 0xDCEBCE0;
+	const uint64_t kStreamRequest     = 0x1908520;
+	const uint64_t kStreamReadyA      = 0x693730;
+	const uint64_t kStreamReadyB      = 0x685DF0;
+	const uint64_t kStreamRelease     = 0x6B9DA0;
 	const uint64_t kStreamCtxDefault  = 0xCC64B30;
-	const uint64_t kArchetypeMap      = 0xE561800;   // 64-bit model hash -> model value (buckets)
-	const uint64_t kLastCheatVehicle  = 0xA753E4C;   // u32 handle the cheat deletes before the next spawn
+	const uint64_t kArchetypeMap      = 0xE561800;
+	const uint64_t kLastCheatVehicle  = 0xA753E4C;
 
-	const uint64_t kPedFlags          = 0x788D0;     // (u32 handle) -> flag block; +0x53/+0xDF bit 0x10 = no health change
-	const uint64_t kInvGiveItem       = 0x1ADC2B0;   // (u32* out, ped*, u32 item, u32 a4, u8, int, f*, f*, f*)
-	const uint64_t kItemTable         = 0xC31EE78;   // ptr to 24-byte rows, u32 hash at +0
-	const uint64_t kItemTableCount    = 0xC31EE80;   // u16
-	const uint64_t kGiveFailId        = 0xD796260;   // u32 written to out on failure
-	const uint64_t kVehiclePool       = 0xE799510;   // pool* (base +0, u32 stride +8, u32 capacity +0xC)
-	const uint64_t kPedIntoVehicle    = 0x5DA3E20;   // (ped*, vehicle*, bool)
-	const uint64_t kSetConfigFlag     = 0x1FD29E0;   // (ped*, u32 id, bool)
-	const uint64_t kCameraMatrix      = 0xD826970;   // 64 bytes: right, forward, up, position rows
-	const uint64_t kPhysicsComp       = 0x497140;    // (u32 handle) -> comp*
-	const uint64_t kPhysicsSetVel     = 0x1E7C8A0;   // (inst*, xmm0 velocity)
-	const uint32_t kVtSetVelocity     = 0x150;       // physics comp vtable slot (comp*, xmm0 velocity)
-	const uint64_t kServiceReady      = 0x1FA3AA0;   // (void* services) -> bool
-	const uint64_t kServices          = 0xDCECE90;   // u32 state at +4 (3 = ready)
-	const uint64_t kPostSetMatrix     = 0x33EE4D0;   // (ent*) placement for a freshly spawned vehicle only
+	const uint64_t kPedFlags          = 0x788D0;
+	const uint64_t kInvGiveItem       = 0x1ADC2B0;
+	const uint64_t kItemTable         = 0xC31EE78;
+	const uint64_t kItemTableCount    = 0xC31EE80;
+	const uint64_t kGiveFailId        = 0xD796260;
+	const uint64_t kVehiclePool       = 0xE799510;
+	const uint64_t kPedIntoVehicle    = 0x5DA3E20;
+	const uint64_t kSetConfigFlag     = 0x1FD29E0;
+	const uint64_t kCameraMatrix      = 0xD826970;
+	const uint64_t kPhysicsComp       = 0x497140;
+	const uint64_t kPhysicsSetVel     = 0x1E7C8A0;
+	const uint32_t kVtSetVelocity     = 0x150;
+	const uint64_t kServiceReady      = 0x1FA3AA0;
+	const uint64_t kServices          = 0xDCECE90;
+	const uint64_t kPostSetMatrix     = 0x33EE4D0;
 	const uint64_t kScriptLock        = 0xE6B6F10;
 	const uint64_t kLock              = 0x1050;
 	const uint64_t kUnlock            = 0x1000;
-	const uint64_t kVehPhysics        = 0xDFB600;    // (u32 handle) -> obj
-	const uint64_t kVehPhysicsSync    = 0x3761070;   // (obj*)
-	const uint32_t kVtSetMatrix       = 0x178;       // ent vtable slot: (ent*, float m[16], 1, 1, 0)
-	const uint64_t kTimeScale         = 0xA913724;   // float 0.01..1.0
+	const uint64_t kVehPhysics        = 0xDFB600;
+	const uint64_t kVehPhysicsSync    = 0x3761070;
+	const uint32_t kVtSetMatrix       = 0x178;
+	const uint64_t kTimeScale         = 0xA913724;
 	const uint64_t kDensity[6]        = { 0xB14EC60, 0xB14EC68, 0xB14EC6C, 0xB14EC70, 0xB14EC74, 0xB14EC78 };
-	const uint64_t kStatComp          = 0x1421A0;    // (u32 handle) -> comp*, stamina-like block at +0x10D30
-	const uint64_t kSeatDesc          = 0x3F57400;   // (desc*, vehicle*)
-	const uint64_t kWarpTaskInit      = 0x4533510;   // (task*, desc*, seat, ped*)
-	const uint64_t kTaskParamInsert   = 0x344A500;   // (out24*, map*, key)
-	const uint64_t kTaskParamInit     = 0x3B60D0;    // (slot*)
-	const uint64_t kTaskQueue         = 0x344F3C0;   // (task*) -> bool
-	const uint64_t kTaskDtor          = 0x344A010;   // (task*)
+	const uint64_t kStatComp          = 0x1421A0;
+	const uint64_t kSeatDesc          = 0x3F57400;
+	const uint64_t kWarpTaskInit      = 0x4533510;
+	const uint64_t kTaskParamInsert   = 0x344A500;
+	const uint64_t kTaskParamInit     = 0x3B60D0;
+	const uint64_t kTaskQueue         = 0x344F3C0;
+	const uint64_t kTaskDtor          = 0x344A010;
 	const uint32_t kSeatParamKey      = 0x6AA75EC3;
 	const uint32_t kGiveDefault       = 0x066532DD;
 	const uint32_t kCurrencyCash      = 0x7C407083;
@@ -132,7 +131,6 @@ namespace {
 	alignas(32) uint8_t g_task[0x2C0];
 	alignas(16) uint8_t g_desc[0x60], g_descCopy[0x60];
 
-	// vehicle spawn in progress (game thread only)
 	struct Spawn { bool active; uint64_t hash; uint16_t req; uint32_t value; uint64_t startMs; const char* name; };
 	Spawn g_spawn = {};
 	uint8_t g_aux[16];
@@ -142,7 +140,6 @@ namespace {
 	std::atomic<bool> g_npSignedIn{false};
 	const char* g_reason = "not initialised";
 
-	// action queue (menu thread -> game thread), single producer / single consumer
 	struct Action { Op op; int64_t arg; };
 	Action g_queue[32];
 	std::atomic<uint32_t> g_head{0}, g_tail{0};
@@ -165,9 +162,6 @@ namespace {
 			(uint64_t)info.start <= addr && (uint64_t)info.end >= addr + len;
 	}
 
-	// Online lock: only when the console is signed in AND PSN is actually reachable. Being signed
-	// in to an account isn't enough - on this setup PSN requests are refused (no online possible),
-	// but sceNpGetState still says SIGNED_IN.
 	int g_lastNpState = -1, g_lastReach = -1;
 	void CheckNp()
 	{
@@ -196,13 +190,11 @@ namespace {
 	{
 		if (!ped) return -1;
 		uint32_t handle = *(uint32_t*)(ped + 0x9C);
-		if (((handle >> 17) & 0x1F) != 3) return -1;        // must be a ped handle
+		if (((handle >> 17) & 0x1F) != 3) return -1;
 		uint8_t* comp = Fn<GetComp_t>(kGetPlayerComp)(handle);
 		return comp ? *(int*)(comp + kWantedOffset) : -1;
 	}
 
-	// 64-bit model hash -> model value via the game's archetype map.
-	// Returns false if not registered or on the bucket's exclusion list.
 	bool LookupModel(uint64_t hash, uint32_t* value)
 	{
 		uint64_t map = g_base + kArchetypeMap;
@@ -215,7 +207,7 @@ namespace {
 		uint32_t v = 0; bool found = false;
 		if (n && keys && vals && Readable((uint64_t)keys, 8ull * n) && Readable((uint64_t)vals, 4ull * n))
 			for (uint32_t i = 0; i < n; i++) if (keys[i] == hash) { v = vals[i]; found = true; break; }
-		if (!found) {   // second, sorted {u64 hash, u32 v, pad} table
+		if (!found) {
 			uint8_t* arr = *(uint8_t**)(b + 0x48);
 			uint16_t cnt = *(uint16_t*)(b + 0x50);
 			if (arr && cnt && Readable((uint64_t)arr, 16ull * cnt))
@@ -247,13 +239,13 @@ namespace {
 		bool ready = (g_spawn.req & 0x3FFF) && Fn<StreamReady_t>(kStreamReadyA)(&g_spawn.req) &&
 			Fn<StreamReady_t>(kStreamReadyB)(&g_spawn.req);
 		if (ready) {
-			*(volatile uint32_t*)(g_base + kLastCheatVehicle) = 0x1FFFF;   // keep the previous spawn
+			*(volatile uint32_t*)(g_base + kLastCheatVehicle) = 0x1FFFF;
 			Fn<Spawn_t>(kSpawnVehicle)(g_spawn.hash);
 			Log("spawned %s after %llu ms, handle %08x", g_spawn.name, (unsigned long long)(now - g_spawn.startMs),
 				*(volatile uint32_t*)(g_base + kLastCheatVehicle));
 			if (g_spawnInside.load()) { g_seatPending = true; g_seatAtMs = now + 300; }
 		} else if (now - g_spawn.startMs < 6000) {
-			return;   // still streaming in
+			return;
 		} else {
 			Log("spawn %s timed out (request %04x)", g_spawn.name, g_spawn.req);
 		}
@@ -261,7 +253,6 @@ namespace {
 		g_spawn.active = false;
 	}
 
-	// handle -> object through the vehicle pool (data reads only)
 	uint8_t* ResolveVehicle(uint32_t h)
 	{
 		uint8_t* pool = *(uint8_t* volatile*)(g_base + kVehiclePool);
@@ -275,7 +266,6 @@ namespace {
 		return obj;
 	}
 
-	// same sequence as the warp-into-vehicle task handler (task type 147)
 	void WarpIntoVehicle(uint8_t* ped, uint8_t* veh, int seat)
 	{
 		uint8_t* D = g_desc;
@@ -333,7 +323,7 @@ namespace {
 		m[14] = z;
 		((int16_t*)&m[15])[0] = (int16_t)sx;
 		((int16_t*)&m[15])[1] = (int16_t)sy;
-		// same as the game's set-rotation handler: under the script lock, no post-spawn placement
+
 		Fn<Obj_t>(kLock)((uint8_t*)(g_base + kScriptLock));
 		SetMatrix_t set = *(SetMatrix_t*)(*(uint8_t**)ent + kVtSetMatrix);
 		set(ent, m, 1, 1, 0);
@@ -344,7 +334,6 @@ namespace {
 		Fn<Obj_t>(kUnlock)((uint8_t*)(g_base + kScriptLock));
 	}
 
-	// same as the game's set-velocity handler
 	void SetVelocity(uint8_t* ent, float vx, float vy, float vz)
 	{
 		__m128 v = _mm_set_ps(0.0f, vz, vy, vx);
@@ -360,7 +349,6 @@ namespace {
 		Fn<Obj_t>(kUnlock)((uint8_t*)(g_base + kScriptLock));
 	}
 
-	// velocity estimated from the position change between game ticks
 	struct Motion { uint8_t* ent; float x, y, z, vx, vy, vz; uint64_t ms; };
 	Motion g_pedMotion = {}, g_vehMotion = {};
 
@@ -370,7 +358,7 @@ namespace {
 		GetPos(ent, &x, &y, &z);
 		if (m.ent == ent && now > m.ms && now - m.ms < 200) {
 			float dt = (now - m.ms) / 1000.0f;
-			float k = 0.5f;   // smoothing
+			float k = 0.5f;
 			m.vx = m.vx * (1 - k) + (x - m.x) / dt * k;
 			m.vy = m.vy * (1 - k) + (y - m.y) / dt * k;
 			m.vz = m.vz * (1 - k) + (z - m.z) / dt * k;
@@ -386,7 +374,7 @@ namespace {
 		if (!veh || g_vehMotion.ent != veh) return;
 		const Motion& m = g_vehMotion;
 		if (jump) {
-			SetVelocity(veh, m.vx, m.vy, 14.0f);   // fixed lift, keeps horizontal speed
+			SetVelocity(veh, m.vx, m.vy, 14.0f);
 		} else {
 			const float* f = (const float*)(veh + 0x50);
 			SetVelocity(veh, m.vx + f[0] * 25.0f, m.vy + f[1] * 25.0f, m.vz + f[2] * 25.0f);
@@ -394,7 +382,6 @@ namespace {
 		Log("vehicle %s (speed %.1f %.1f %.1f)", jump ? "jump" : "boost", m.vx, m.vy, m.vz);
 	}
 
-	// candidate flag ids per goal (static reader scan, meanings unconfirmed)
 	const uint16_t kFlagGroups[(int)FlagGroup::Count][16] = {
 		{ 139, 473, 213, 106, 358, 378, 405, 321, 299, 1053, 317, 414, 684, 636, 809, 0xFFFF },
 		{ 94, 856, 297, 100, 68, 123, 260, 356, 1085, 21, 243, 486, 233, 291, 0xFFFF },
@@ -434,7 +421,7 @@ namespace {
 			if (g == (int)FlagGroup::DamageBits) g_damageBitsOn = on;
 			Log("flag group %d -> %d", g, (int)on);
 		}
-		// entity +0xEC bits 13/14 ("can be damaged" pair, set = protected): player and current vehicle
+
 		if (g_damageBitsOn) {
 			*(uint32_t*)(ped + 0xEC) |= (1u << 13) | (1u << 14);
 			uint8_t* veh = *(uint8_t* volatile*)(g_base + kLocalPlayerVeh);
@@ -448,12 +435,12 @@ namespace {
 				Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, kFlagGroups[G][i], clip);
 			g_infClipWasOn = clip;
 		}
-		// no-clip: collision bit off, hover in place, hold L3 to fly where the camera looks
+
 		uint8_t* col = *(uint8_t**)(ped + 0x38);
 		bool colOk = col && Readable((uint64_t)col + 0x18, 1);
 		if (clip) {
 			if (colOk) col[0x18] |= 0x40;
-			const float* cam = (const float*)(g_base + kCameraMatrix + 0x10);   // forward row
+			const float* cam = (const float*)(g_base + kCameraMatrix + 0x10);
 			if (live & SCE_PAD_BUTTON_L3) SetVelocity(ped, cam[0] * 25.0f, cam[1] * 25.0f, cam[2] * 25.0f);
 			else SetVelocity(ped, 0.0f, 0.0f, 0.0f);
 			g_noclipWasOn = true;
@@ -485,11 +472,10 @@ namespace {
 		uint8_t* veh = *(uint8_t* volatile*)(g_base + kLocalPlayerVeh);
 		if (veh) Track(g_vehMotion, veh, now);
 
-		// super jump: push for a few hundred ms so the ground/gravity handling can't cancel it
 		if (g_superJump.load() && (live & SCE_PAD_BUTTON_SQUARE) && !(g_prevLive & SCE_PAD_BUTTON_SQUARE)) {
 			g_jumpStartMs = now;
 			g_jumpVx = g_pedMotion.vx; g_jumpVy = g_pedMotion.vy;
-			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, true);   // no landing damage
+			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, true);
 			g_jumpSafeUntilMs = now + 8000;
 		}
 		g_prevLive = live;
@@ -497,9 +483,9 @@ namespace {
 			if (!g_godMode.load()) Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, false);
 			g_jumpSafeUntilMs = 0;
 		}
-		// falls kill through their own path (not stopped by flag 1049 or the heal): cap the fall speed
+
 		bool softFall = g_godMode.load() || (g_jumpSafeUntilMs && now < g_jumpSafeUntilMs);
-		// raw (unsmoothed) fall speed so the cap engages before the high-fall ragdoll starts
+
 		float px, py, pz;
 		GetPos(ped, &px, &py, &pz);
 		float rawVz = (g_fallLastMs && now > g_fallLastMs && now - g_fallLastMs < 200) ? (pz - g_fallLastZ) / ((now - g_fallLastMs) / 1000.0f) : 0.0f;
@@ -517,7 +503,6 @@ namespace {
 		}
 	}
 
-	// the vehicle the player sits in (the last-used vehicle, if it is right where the player is)
 	uint8_t* CurrentVehicle(uint8_t* ped)
 	{
 		uint8_t* veh = *(uint8_t* volatile*)(g_base + kLocalPlayerVeh);
@@ -529,7 +514,6 @@ namespace {
 		return dx * dx + dy * dy + dz * dz < 9.0f ? veh : nullptr;
 	}
 
-	// teleport the player, or the vehicle they are in
 	void MoveTo(uint8_t* ped, float x, float y, float z)
 	{
 		uint8_t* veh = CurrentVehicle(ped);
@@ -557,7 +541,6 @@ namespace {
 		MoveTo(ped, x, y, z);
 	}
 
-	// ---- saved locations ----
 	struct Location { float x, y, z; };
 	const int kMaxLocations = 64;
 	Location g_locations[kMaxLocations];
@@ -689,12 +672,8 @@ namespace {
 		Log("give %08x (a4 %08x) -> %08x %s", item, a4, out, out == fail ? "FAILED" : "ok");
 	}
 
-	// Inventory gives are blocked unless the online inventory service looks ready (0x1FA3AA0).
-	// For one call: make its four service records and state pass, give, restore everything.
 	uint8_t g_svcBackup[0x31A8];
 
-	// The give calls the copy routine of the first functor we pass after its inventory-id check and
-	// before it allocates / commits the item: put the real id back there so the item lands with us.
 	uint8_t* g_restoreInv = nullptr;
 	uint32_t g_restoreId = 0;
 	uint64_t FunctorNoop(void*, void*, void*) { return 0; }
@@ -740,7 +719,7 @@ namespace {
 			memset(g_functors, 0, sizeof(g_functors));
 			uint32_t out = 0;
 			if (spoofId && inv) {
-				*(uint32_t*)(inv + 8) = spoofId;   // an inventory id the validator accepts
+				*(uint32_t*)(inv + 8) = spoofId;
 				g_restoreInv = inv; g_restoreId = realId;
 				*(void**)(g_functors[0] + 0x50) = (void*)FunctorNoop;
 				*(void**)(g_functors[0] + 0x58) = (void*)FunctorRestoreId;
@@ -760,7 +739,6 @@ namespace {
 		Log("unlocked give %08x x%d: gate %d, %d succeeded (last %08x)", item, count, ready, ok, last);
 	}
 
-	// one-press diagnostics for the item give: give-table membership, cash read per location, real item gives
 	void GiveDiagnostics(uint8_t* ped)
 	{
 		int n = g_itemCount.load();
@@ -793,14 +771,12 @@ namespace {
 		Log("diag: game cash readers: on hand %lld, stash %lld, bank %lld",
 			(long long)Fn<int64_t (*)()>(0x3BA94C0)(), (long long)Fn<int64_t (*)()>(0x3BA9500)(), (long long)Fn<int64_t (*)(void*)>(0x3BA93F0)(inv));
 
-		// real give-table items (not cash), with the service gate passing and with an accepted inventory id
 		for (int i = 0; i < 3 && i < n; i++) {
 			GiveItemUnlocked(ped, g_items[i], kGiveDefault, 1, 0);
 			GiveItemUnlocked(ped, g_items[i], kGiveDefault, 1, 0xC0000001);
 		}
 	}
 
-	// life state of the player's health resource: 5/6 = dying/dead (written directly by falls etc.)
 	uint32_t g_lastLife = 0xFFFFFFFF, g_aliveLife = 0xFFFFFFFF;
 
 	void StepLife(uint8_t* ped)
@@ -815,14 +791,13 @@ namespace {
 		}
 		if (st != 5 && st != 6) { g_aliveLife = st; return; }
 		if (g_godMode.load() && g_aliveLife != 0xFFFFFFFF) {
-			*(volatile uint32_t*)(r0 + 0xA8) = g_aliveLife;     // revive in the same frame
+			*(volatile uint32_t*)(r0 + 0xA8) = g_aliveLife;
 			Fn<Handle_t>(kHealthRestore)(*(uint32_t*)(ped + 0x9C));
 			Log("god mode revive (state %u -> %u)", st, g_aliveLife);
 			g_lastLife = g_aliveLife;
 		}
 	}
 
-	// Falls kill by height: fallen = fall start z (0x113B0(h)+0xB58) - landing z, against the ped's fatal height.
 	float g_fallSave[3] = { 0, 0, 0 }, g_tunSave[2] = { 0, 0 };
 	bool g_fallSaved = false;
 	uint64_t g_lastFallHeightMs = 0;
@@ -842,7 +817,7 @@ namespace {
 			if (f && Readable((uint64_t)f + 0xB58, 4)) {
 				float x, y, z;
 				GetPos(ped, &x, &y, &z);
-				*(float*)(f + 0xB58) = z;                         // the fall always "started" here
+				*(float*)(f + 0xB58) = z;
 			}
 			if (!g_fallSaved) {
 				if (c51) for (int i = 0; i < 3; i++) g_fallSave[i] = *(float*)(c51 + 0xC80 + 4 * i);
@@ -869,14 +844,14 @@ namespace {
 		uint8_t* flags = Fn<PedFlags_t>(kPedFlags)(*(uint32_t*)(ped + 0x9C));
 		if (!flags) return;
 		if (on && !g_godWasOn) {
-			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, true);   // damage gate
-			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 540, true);    // set-health gate
+			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, true);
+			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 540, true);
 		} else if (!on && g_godWasOn) {
 			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, false);
 			Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 540, false);
 		}
 		if (on) {
-			Fn<Handle_t>(kHealthRestore)(*(uint32_t*)(ped + 0x9C));   // every frame until real invincibility is found
+			Fn<Handle_t>(kHealthRestore)(*(uint32_t*)(ped + 0x9C));
 		}
 		g_godWasOn = on;
 	}
@@ -886,8 +861,8 @@ namespace {
 		switch (a.op) {
 		case Op::HealRepair: {
 			uint8_t* ped = PlayerPed();
-			Fn<Void_t>(kCheat2_HealRepair)();                              // injuries + armour + car parts
-			if (ped) Fn<Handle_t>(kHealthRestore)(*(uint32_t*)(ped + 0x9C)); // health, no "dead" gate
+			Fn<Void_t>(kCheat2_HealRepair)();
+			if (ped) Fn<Handle_t>(kHealthRestore)(*(uint32_t*)(ped + 0x9C));
 			uint8_t* veh = *(uint8_t* volatile*)(g_base + kLocalPlayerVeh);
 			if (veh) Fn<Obj_t>(kVehicleFix)(veh);
 			break;
@@ -901,7 +876,7 @@ namespace {
 			if (a.arg >= 0 && a.arg < kVehicleModelCount) StartSpawn(kVehicleModels[a.arg].hash, kVehicleModels[a.arg].name);
 			break;
 		case Op::GiveItem: {
-			// service gate spoofed + an inventory id the validator accepts: the combination that succeeded live
+
 			uint8_t* ped = PlayerPed();
 			if (ped && a.arg >= 0 && a.arg < g_itemCount.load()) GiveItemUnlocked(ped, g_items[a.arg], kGiveDefault, 1, 0xC0000001);
 			break;
@@ -990,7 +965,7 @@ void Queue(Op op, int64_t arg)
 {
 	if (!Ready()) return;
 	uint32_t h = g_head.load();
-	if (h - g_tail.load() >= 32) return;          // full: drop
+	if (h - g_tail.load() >= 32) return;
 	g_queue[h % 32] = { op, arg };
 	g_head.store(h + 1);
 }
@@ -1040,7 +1015,7 @@ const char* ItemName(uint32_t hash)
 
 void SetFreezeTime(bool on)
 {
-	g_freezeArmed = false;     // capture the current time on the next game tick
+	g_freezeArmed = false;
 	g_freezeTime.store(on);
 }
 
@@ -1049,7 +1024,7 @@ void GameTick()
 	if (!g_gateOk) return;
 	uint64_t now = NowMs();
 	if (now - g_lastNpCheckMs > 5000) { g_lastNpCheckMs = now; CheckNp(); }
-	if (g_npSignedIn.load()) { g_tail.store(g_head.load()); return; }   // locked: drop queued actions
+	if (g_npSignedIn.load()) { g_tail.store(g_head.load()); return; }
 
 	uint8_t* ped = PlayerPed();
 	int* clock = (int*)(g_base + kGameClock);
@@ -1059,7 +1034,7 @@ void GameTick()
 	g_status.hour = clock[4];
 	g_status.minute = clock[5];
 
-	if (!ped) return;     // no player yet (loading / cutscene): leave the queue for later
+	if (!ped) return;
 
 	LoadItems();
 	if (!g_locationsLoaded) LoadLocations();

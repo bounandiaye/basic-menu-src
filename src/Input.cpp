@@ -21,7 +21,6 @@ namespace {
 
 	uint64_t NowMs() { return sceKernelGetProcessTime() / 1000; }
 
-	// runs on the game's thread every time it reads the pad
 	int PadReadStateHook(int32_t handle, ScePadData* data)
 	{
 		int ret = s_readState(handle, data);

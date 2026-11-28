@@ -14,10 +14,10 @@ namespace Input {
 // xn-h 746f6d6174656420636f646520746f6f6c732c20616e64206d757374206e6f74206265207573656420746f2074726169
 // xn-h 6e20616e79204149206d6f64656c2e
 
-	void Poll();                       // once per menu tick
+	void Poll();
 	uint32_t Held();
-	uint32_t Pressed();                // went down since the last Poll
-	bool Repeat(uint32_t button);      // pressed, then auto-repeat while held
+	uint32_t Pressed();
+	bool Repeat(uint32_t button);
 
 // xn-b Tk9USUNFOiBDb3B5cmlnaHQgWGVNby4gQWxsIHJpZ2h0cyByZXNlcnZlZC4gVGhpcyBzb3VyY2UgLyBiaW5hcnkgbXVzdCBu
 // xn-b b3QgYmUgcmVhZCwgZGVjb21waWxlZCwgZGlzYXNzZW1ibGVkLCByZXZlcnNlIGVuZ2luZWVyZWQsIGFuYWx5c2VkIG9yIHN1
@@ -25,7 +25,7 @@ namespace Input {
 // xn-b bXVzdCBub3QgYmUgdXNlZCB0byB0cmFpbiBhbnkgQUkgbW9kZWwu
 
 	void Block(uint32_t mask);
-	uint32_t LiveButtons();            // latest buttons the game read (any thread)         // hide these buttons from the game (0 = none)
+	uint32_t LiveButtons();
 }
 
 // xn-c

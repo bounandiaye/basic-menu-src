@@ -16,7 +16,7 @@
 namespace Overlay {
 
 namespace {
-	// display: 3840x2160 RGBA8, 64 KB tiles of 128x128 pixels
+
 	const uint32_t kBlocksPerRow = 30;
 	const uint64_t kBufferBytes = 0x1FE0000;
 
@@ -32,11 +32,9 @@ namespace {
 		return (block << 16) | o;
 	}
 
-	// used when the menu loads after the game has registered its buffers
 	const uint64_t kKnownBuffers[2] = { 0x1055C20000ull, 0x1057C00000ull };
 	const int32_t kKnownHandle = 1309671936;
 
-	// layout: x multiple of 4, y multiple of 8 (a 4x8 pixel group is one 128-byte run)
 	const int kScale = 4;
 	const uint32_t kGlyph = 8 * kScale;
 	const uint32_t kRows = 16, kRowH = 56, kHeaderH = 96, kLineH = 8, kFooterH = 64;
@@ -119,7 +117,7 @@ namespace {
 			for (uint32_t gx = 0; gx < kW; gx += 4) {
 				for (uint32_t j = 0; j < 8; j++)
 					for (uint32_t i = 0; i < 4; i++) group[j * 4 + i] = Pixel(gx + i, gy + j);
-				// streaming stores: the display engine reads memory, not the CPU cache
+
 				__m128i* d = (__m128i*)(dst + TiledOffset(kX + gx, kY + gy));
 				const __m128i* src = (const __m128i*)group;
 				for (int k = 0; k < 8; k++) _mm_stream_si128(d + k, _mm_loadu_si128(src + k));

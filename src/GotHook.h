@@ -11,9 +11,6 @@
 // xn-h 746f6d6174656420636f646520746f6f6c732c20616e64206d757374206e6f74206265207573656420746f2074726169
 // xn-h 6e20616e79204149206d6f64656c2e
 
-// Swaps one import slot of the eboot for `hook`. The current target is stored in *orig
-// before the slot changes, so the hook can call through it right away.
-// Returns false if the slot doesn't hold a bound import (wrong game version).
 bool HookImport(const char* name, uint64_t slotOffset, void* hook, uint64_t base, uint64_t end, void* volatile* orig);
 
 // xn-b Tk9USUNFOiBDb3B5cmlnaHQgWGVNby4gQWxsIHJpZ2h0cyByZXNlcnZlZC4gVGhpcyBzb3VyY2UgLyBiaW5hcnkgbXVzdCBu

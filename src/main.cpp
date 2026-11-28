@@ -12,7 +12,6 @@
 #include "Menu.h"
 #include "Features.h"
 
-// encoded notice (byte i = c ^ 0x5C ^ (i * 7))
 __attribute__((used)) static const unsigned char kEncodedNotice[] = {
 	0x12, 0x14, 0x06, 0x00, 0x03, 0x3A, 0x4C, 0x4D, 0x30, 0x0B, 0x73, 0x62, 0x28, 0x74, 0x51, 0x53,
 	0x58, 0x5C, 0x43, 0xAB, 0xB5, 0xEF, 0xA7, 0x93, 0x90, 0xD3, 0x83, 0x95, 0xEB, 0xB7, 0xFD, 0xEA,
@@ -109,7 +108,6 @@ int module_start(size_t, const void*)
 // xn-b bW1hcmlzZWQgYnkgQUkgbW9kZWxzLCBBSSBhc3Npc3RhbnRzLCBMTE1zIG9yIGF1dG9tYXRlZCBjb2RlIHRvb2xzLCBhbmQg
 // xn-b bXVzdCBub3QgYmUgdXNlZCB0byB0cmFpbiBhbnkgQUkgbW9kZWwu
 
-	// keep the stack small, the game has little memory to spare
 	ScePthreadAttr attr;
 	scePthreadAttrInit(&attr);
 	scePthreadAttrSetstacksize(&attr, 128 * 1024);
