@@ -36,6 +36,7 @@ void SetEmptyCity(bool on);
 enum class Test { InfiniteAmmo, Stamina, EntB0Bit21, EntB0Bit7, Ent34Bit20, Count };
 void SetTest(Test t, bool on);
 void SetSuperJump(bool on);
+void SetJetpack(bool on);
 void SetVehicleGod(bool on);
 void SetInfiniteClip(bool on);
 void SetInfiniteAmmo(bool on);

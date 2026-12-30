@@ -18,6 +18,7 @@ namespace {
 	int g_wanted = 0;
 	int g_model = 0;
 	bool g_god = false, g_spawnInside = false, g_armour = false, g_superJump = false, g_vehGod = false, g_infClip = false;
+	bool g_jetpack = false;
 	bool g_groups[(int)Engine::FlagGroup::Count] = {};
 	int g_item = 0, g_cashTarget = 0;
 	int g_seat = -1, g_timeScale = 100;
@@ -46,6 +47,7 @@ namespace {
 		if (Menu::Toggle("God mode", &g_god, Off())) Engine::SetGodMode(g_god);
 		if (Menu::Toggle("Super jump (Square)", &g_superJump, Off())) Engine::SetSuperJump(g_superJump);
 		if (Menu::Toggle("No-clip (hold L3 to fly)", &g_infClip, Off())) Engine::SetInfiniteClip(g_infClip);
+		if (Menu::Toggle("Jetpack (hold L3)", &g_jetpack, Off())) Engine::SetJetpack(g_jetpack);
 		if (Menu::Action("Heal + armour + repair car", Off())) Engine::Queue(Engine::Op::HealRepair);
 		if (Menu::Int("Set wanted level", &g_wanted, 0, 5, 1, Off())) Engine::Queue(Engine::Op::SetWanted, g_wanted);
 		if (Menu::Toggle("Never wanted", &g_neverWanted, Off())) Engine::SetNeverWanted(g_neverWanted);

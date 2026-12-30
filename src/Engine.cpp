@@ -399,6 +399,7 @@ namespace {
 	std::atomic<bool> g_infClip{false}, g_infAmmo{false}, g_tpReq{false};
 	float g_tpX = 0, g_tpY = 0, g_tpZ = 0;
 	bool g_infAmmoWasOn = false;
+	std::atomic<bool> g_jetpack{false};
 	uint64_t g_lastAmmoMs = 0;
 	bool g_infClipWasOn = false, g_noclipWasOn = false;
 	uint64_t g_lastClipMs = 0;
@@ -447,6 +448,14 @@ namespace {
 		} else if (g_noclipWasOn) {
 			if (colOk) col[0x18] &= ~0x40;
 			g_noclipWasOn = false;
+		}
+		if (g_jetpack.load() && !clip && (live & SCE_PAD_BUTTON_L3) && !CurrentVehicle(ped)) {
+			const float* dir = (const float*)(g_base + kCameraMatrix + 0x10);
+			// Fly where the camera points, with upward lift
+			SetVelocity(ped, dir[0] * 20.0f, dir[1] * 20.0f, 10.0f + dir[2] * 10.0f);
+			// Reuse super jump's fall protection for 60 s after the last thrust
+			if (!g_jumpSafeUntilMs) Fn<void (*)(uint8_t*, uint32_t, bool)>(kSetConfigFlag)(ped, 1049, true);
+			g_jumpSafeUntilMs = NowMs() + 60000;
 		}
 		int wl = g_wantedLock.load();
 		if (wl >= 0 && NowMs() - g_lastWantedLockMs > 1000) {
@@ -980,6 +989,7 @@ void SetEmptyCity(bool on) { g_emptyCity.store(on); }
 void SetTest(Test t, bool on) { if ((int)t < (int)Test::Count) g_tests[(int)t].store(on); }
 
 void SetSuperJump(bool on) { g_superJump.store(on); }
+void SetJetpack(bool on) { g_jetpack.store(on); }
 void SetVehicleGod(bool on) { g_vehGod.store(on); }
 void SetInfiniteClip(bool on) { g_infClip.store(on); }
 void SetInfiniteAmmo(bool on) { g_infAmmo.store(on); }
